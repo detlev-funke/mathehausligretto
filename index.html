@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de" data-look="buch">
+<head>
+<meta charset="utf-8">
+<title>Schuh-Stopp!</title>
+<meta name="claude:search" content="Schnelles Reaktionsspiel für 1 bis 4 Spieler an einem Tablet: Figuren rufen, welche Schuhe sie brauchen, und alle schieben gleichzeitig passende Schuhe in die Mitte. Vier Spielarten (Stapelrennen, Anziehparade, Schuhladen, Schnapp), einstellbar für Kinder oder Erwachsene, mit Computergegnern und vier Grafikstilen: Bilderbuch, Pixel, Bauhaus, Neon. Kartenspiel, Größen lernen, Familienspiel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4b9a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schuh-Stopp!">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="menu">
+  <header id="hero">
+    <div id="scene"></div>
+    <h1>Schuh-Stopp!</h1>
+    <div id="cast"></div>
+  </header>
+  <section id="setup">
+    <h2>Was spielen wir?</h2>
+    <div id="modes" role="radiogroup" aria-label="Spielart"></div>
+    <h2>Wer spielt mit?</h2>
+    <div id="level" class="seg" role="radiogroup" aria-label="Schwierigkeit"></div>
+    <div id="table"></div>
+    <h2>Wie soll es aussehen?</h2>
+    <div id="looks" role="radiogroup" aria-label="Grafikstil"></div>
+    <h2>Feinheiten</h2>
+    <div id="extras"></div>
+    <div id="go"><button id="start" class="big">Los geht’s</button></div>
+  </section>
+</main>
+
+<main id="game" hidden>
+  <div class="seats top" id="seatsTop"></div>
+  <div id="arena">
+    <div id="deco"></div>
+    <div id="figs"></div>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M17 5v14"/></svg></button>
+  </div>
+  <div class="seats" id="seats"></div>
+  <div id="fx" aria-hidden="true"></div>
+  <div id="banner" aria-live="polite"></div>
+</main>
+<div id="over" hidden role="dialog" aria-modal="true"></div>
+
+<script src="js/rules.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+<script src="js/menu.js"></script>
+</body>
+</html>
