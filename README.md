@@ -31,6 +31,15 @@ node --test                   # Regeltests
 Von einer https-Adresse aus lässt sich das Spiel zum Startbildschirm hinzufügen und läuft danach auch offline.
 Am Rechner spielen die Tasten 1 bis 6 die Karten, T tauscht, Esc pausiert.
 
+## Veröffentlichen mit GitHub Pages
+
+1. Den Stand nach `main` übernehmen.
+2. Im Repo **Settings → Pages** öffnen, bei *Source* „Deploy from a branch“ wählen, dann Branch `main` und Ordner `/ (root)`, **Save**.
+3. Nach ein bis zwei Minuten läuft das Spiel unter <https://detlev-funke.github.io/mathehausligretto/>.
+
+Danach geht jede Änderung auf `main` von selbst online. Auf dem Tablet die Adresse öffnen und zum Startbildschirm hinzufügen:
+iPad in Safari über *Teilen → Zum Home-Bildschirm*, Android in Chrome über das Menü.
+
 ## Aufbau
 
 - `js/rules.js`: Regeln, Wünsche, Rechenaufgaben, deutsche Sätze (ohne Oberfläche, getestet)
