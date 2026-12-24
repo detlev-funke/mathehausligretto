@@ -183,7 +183,7 @@ const Game = (() => {
     return Rules.request(Rules.item(STEPS()[f.step], f.animal, f.color), o);
   }
   function ask(f, q, fresh) {
-    f.req = q; f.open = true; f.since = G.t;
+    f.req = q; f.open = true; f.since = G.t; f.ready = G.players.map(p => G.t + (p.bot ? read(p) : 0));
     if (G.mode !== 'parade') f.animal = animalFor(q);
     if (!fresh && G.mode === 'stapel') { f.el.classList.remove('enter'); void f.el.offsetWidth; f.el.classList.add('enter'); }
     drawFig(f);
@@ -245,7 +245,7 @@ const Game = (() => {
       // Vorsprung: Spielen Kinder mit, sehen Erwachsene ihre Schuhe erst später.
       G.players.forEach(p => {
         const late = G.anyKid && !p.kid ? 900 : 0;
-        p.next = G.t + late + react(p);
+        p.next = G.t + late + read(p);
         after(late, () => { if (G.figs[0] === f && f.open) { p.cards = Rules.options(p.kid, q); drawSeat(p); } });
       });
       ask(f, q, true);
@@ -314,14 +314,24 @@ const Game = (() => {
   }
 
   // ---------- Computergegner ----------
-  function react(p) { return (p.kid ? 2300 + Math.random() * 1900 : 1250 + Math.random() * 1150) / G.speed; }
+  // Abstand zwischen zwei Zügen
+  function react(p) { return (p.kid ? 4200 + Math.random() * 2600 : 2800 + Math.random() * 1800) / G.speed; }
+  // Lesezeit: So lange lässt der Computer jeden neuen Wunsch liegen, damit Menschen ihn zuerst lesen können.
+  function read(p) { return ((p.kid ? 3800 + Math.random() * 1800 : 2800 + Math.random() * 1200) + (G.cfg.math ? 1500 : 0)) / G.speed; }
   function botMove(p) {
-    p.next = G.t + react(p);
-    if (p.lock || !G.figs.some(f => f.open)) return;
+    const me = G.players.indexOf(p), open = G.figs.filter(f => f.open), known = open.filter(f => f.ready[me] <= G.t);
+    if (p.lock || !known.length) { p.next = G.t + 200; return; }
     const good = [], bad = [];
-    p.cards.forEach((c, i) => { if (c) (G.figs.some(f => f.open && G.t - f.since > 500 && Rules.match(p.kid, c, f.req)) ? good : bad).push(i); });
-    if (bad.length && Math.random() < 0.06) return void play(p, pick(bad));
-    if (good.length) play(p, pick(good)); else swap(p);
+    p.cards.forEach((c, i) => {
+      if (!c) return;
+      const f = known.find(o => Rules.match(p.kid, c, o.req));
+      if (f) good.push([i, f]); else if (!open.some(o => Rules.match(p.kid, c, o.req))) bad.push(i);
+    });
+    if (!good.length && known.length < open.length) { p.next = G.t + 200; return; }
+    p.next = G.t + react(p);
+    if (bad.length && Math.random() < 0.06) play(p, pick(bad));
+    else if (good.length) play(p, ...pick(good));
+    else swap(p);
   }
 
   // ---------- Effekte ----------
