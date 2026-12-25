@@ -2,17 +2,20 @@
 {
   const $ = id => document.getElementById(id);
   const KEY = 'schuhstopp.v1';
+  const human = i => `Spieler ${(+i + 3) % 6 + 1}`;
   const cfg = {
     mode: 'stapel', look: 'buch', place: 'tablet', me: { name: '', kid: true }, rounds: 3, tempo: 1, math: false, tricks: true, sound: true, voice: true,
-    // Plätze wie auf dem Tisch: 0 und 1 oben, 2 und 3 unten
-    seats: [
-      { name: 'Computer', kind: 'computer', kid: true }, { name: 'Spieler 4', kind: 'frei', kid: true },
-      { name: 'Spieler 1', kind: 'mensch', kid: true }, { name: 'Spieler 2', kind: 'frei', kid: true },
-    ],
+    // Plätze wie auf dem Tisch: 0 bis 2 oben, 3 bis 5 unten
+    seats: [0, 1, 2, 3, 4, 5].map(i => ({ name: i ? human(i) : 'Computer', kind: ['computer', 'frei', 'frei', 'mensch', 'frei', 'frei'][i], kid: true })),
   };
   try {
     const old = JSON.parse(localStorage.getItem(KEY));
-    if (old && Game.MODES[old.mode] && old.seats?.length === 4) Object.assign(cfg, old);
+    if (old?.seats?.length === 4) { // früher vier Plätze: außen je einen freien ergänzen
+      const free = i => ({ name: human(i), kind: 'frei', kid: old.seats.every(s => s.kid) }), [a, b, c, d] = old.seats;
+      old.seats = [a, b, free(2), c, d, free(5)];
+      old.seats.forEach((s, i) => { if (/^Spieler \d$/.test(s.name)) s.name = human(i); });
+    }
+    if (old && Game.MODES[old.mode] && old.seats?.length === 6) Object.assign(cfg, old);
   } catch { /* Standardwerte */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* ohne Merken */ } };
 
@@ -60,7 +63,7 @@
     if (!R) {
       box.innerHTML = `${warn}<div class="who"><label for="myname">Dein Name</label><input id="myname" maxlength="12" autocomplete="off" placeholder="Name"><div class="seg" role="radiogroup" aria-label="Deine Stufe">${radio('mykid', 'kind', cfg.me.kid, 'Kind')}${radio('mykid', 'gross', !cfg.me.kid, 'Erwachsen')}</div></div>
         <div class="doors"><div${typed ? ' class="hot"' : ''}><h3>Mitspielen</h3><p>${typed ? 'Du wurdest in diesen Raum eingeladen.' : 'Gib den Code von deinen Mitspielern ein.'}</p><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Raumcode" placeholder="Code"><button data-room="join" class="big">Beitreten</button></div>
-        <div><h3>Einladen</h3><p>Öffne einen Raum für bis zu vier Geräte und schick den Link weiter.</p><button data-room="open" class="${typed ? 'plain' : 'big'}">Raum öffnen</button></div></div>
+        <div><h3>Einladen</h3><p>Öffne einen Raum für bis zu acht Geräte und schick den Link weiter.</p><button data-room="open" class="${typed ? 'plain' : 'big'}">Raum öffnen</button></div></div>
         <p class="fine">Jeder spielt am eigenen Gerät. Eure Geräte verbinden sich direkt, gefunden wird der Raum über öffentliche Nostr-Relays.</p>`;
       $('myname').value = cfg.me.name; $('code').value = typed;
       return;
@@ -104,9 +107,9 @@
     $('looks').innerHTML = Object.entries(Art.STYLES).map(([k, s]) => radio('look', k, cfg.look === k, `<span class="swatch ${k}">${Art.fig(2, { wear: { schuhe: { size: 2, color: 'rot' }, muetze: { size: 2, color: 'blau' } } }, k)}</span><b>${s.name}</b>`)).join('');
     const lv = levelNow();
     $('level').innerHTML = Object.entries(LEVELS).map(([k, [n]]) => radio('level', k, lv === k, n)).join('');
-    const seat = i => { const s = cfg.seats[i], off = s.kind === 'frei', pos = `${i < 2 ? 'oben' : 'unten'} ${i % 2 ? 'rechts' : 'links'}`;
+    const seat = i => { const s = cfg.seats[i], off = s.kind === 'frei', pos = `${i < 3 ? 'oben' : 'unten'} ${['links', 'Mitte', 'rechts'][i % 3]}`;
       return `<div class="place p${i}${off ? ' off' : ''}"><input id="name${i}" maxlength="12" autocomplete="off" aria-label="Name ${pos}"${off ? ' disabled' : ''}><button data-kind="${i}" aria-label="Platz ${pos}: ${KINDS[s.kind]}, ändern">${KINDS[s.kind]}</button><button data-kid="${i}"${off ? ' disabled' : ''} aria-label="Stufe ${pos} ändern">${s.kid ? 'Kind' : 'Erwachsen'}</button></div>`; };
-    $('table').innerHTML = `<div class="tablet">${[0, 1].map(seat).join('')}<p>${LEVELS[lv][1]} Oben sitzt gegenüber, unten sitzt vorn.</p>${[2, 3].map(seat).join('')}</div>`;
+    $('table').innerHTML = `<div class="tablet">${[0, 1, 2].map(seat).join('')}<p>${LEVELS[lv][1]} Oben sitzt gegenüber, unten sitzt vorn.</p>${[3, 4, 5].map(seat).join('')}</div>`;
     cfg.seats.forEach((s, i) => { $('name' + i).value = s.kind === 'frei' ? 'Platz frei' : s.name; });
     const sw = (k, n) => `<button role="switch" aria-checked="${cfg[k]}" data-flip="${k}">${n}</button>`;
     const steps = (k, vals) => `<div class="seg" role="radiogroup" aria-label="${k === 'rounds' ? 'Runden' : 'Tempo'}">${vals.map(([v, n]) => radio(k, v, cfg[k] === v, n)).join('')}</div>`;
@@ -131,16 +134,16 @@
       cfg.seats.forEach(s => { s.kid = d.v === 'kinder'; });
       if (d.v === 'gemischt') { // vorn ein Erwachsener, alle anderen Kinder
         cfg.seats.forEach(s => { s.kid = true; });
-        (cfg.seats.slice(2).concat(cfg.seats.slice(0, 2)).find(s => s.kind === 'mensch') || cfg.seats[2]).kid = false;
+        (cfg.seats.slice(3).concat(cfg.seats.slice(0, 3)).find(s => s.kind === 'mensch') || cfg.seats[3]).kid = false;
         if (active().length < 2) { cfg.seats[0].kind = 'computer'; cfg.seats[0].name = 'Computer'; }
       }
     } else if (d.set) { cfg[d.set] = typeof cfg[d.set] === 'number' ? +d.v : d.v; if (d.set === 'look') look(); }
     else if (d.flip) { cfg[d.flip] = !cfg[d.flip]; Sound.set(cfg); if (cfg.voice && d.flip === 'voice') Sound.say('Ich bin klein, ich brauche kleine Schuhe!', 0); }
     else if (d.kind) {
-      const s = cfg.seats[d.kind], order = Object.keys(KINDS), human = `Spieler ${[3, 4, 1, 2][d.kind]}`;
+      const s = cfg.seats[d.kind], order = Object.keys(KINDS);
       s.kind = order[(order.indexOf(s.kind) + 1) % 3];
       if (s.kind === 'computer' && /^Spieler \d$/.test(s.name)) s.name = 'Computer';
-      if (s.kind === 'mensch' && s.name === 'Computer') s.name = human;
+      if (s.kind === 'mensch' && s.name === 'Computer') s.name = human(d.kind);
     } else if (d.kid) cfg.seats[d.kid].kid = !cfg.seats[d.kid].kid;
     save(); draw(); if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
     if (d.set === 'look') Sound.play('right'); else Sound.play('pick');
@@ -149,7 +152,7 @@
     if (e.target.id === 'myname') { cfg.me.name = e.target.value.trim(); return save(); }
     if (e.target.id === 'code') { typed = e.target.value = Room.code(e.target.value); return; }
     const i = e.target.id?.match(/^name(\d)$/)?.[1]; if (i == null) return;
-    cfg.seats[i].name = e.target.value.trim() || `Spieler ${[3, 4, 1, 2][i]}`; save();
+    cfg.seats[i].name = e.target.value.trim() || human(i); save();
   });
 
   $('setup').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'code') { Sound.unlock(); roomClick('join'); } });

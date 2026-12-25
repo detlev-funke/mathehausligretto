@@ -1,6 +1,6 @@
 # Schuh-Stopp!
 
-Schnelles Reaktionsspiel für 1 bis 4 Spieler an **einem** Tablet. Alle spielen gleichzeitig:
+Schnelles Reaktionsspiel für 1 bis 6 Spieler an **einem** Tablet oder bis zu 8 online, jeder am eigenen Gerät. Alle spielen gleichzeitig:
 Figuren rufen „Ich bin klein, ich brauche kleine Schuhe!“, und wer zuerst den passenden Schuh
 hinschiebt oder antippt, ist ihn los.
 
@@ -21,9 +21,9 @@ hinschiebt oder antippt, ist ihn los.
 
 ## Online spielen
 
-Unter „Online“ einen Raum öffnen und Link, QR-Code oder den fünfstelligen Raumcode weitergeben. Bis zu vier Geräte, freie Plätze füllt der Computer.
+Unter „Online“ einen Raum öffnen und Link, QR-Code oder den fünfstelligen Raumcode weitergeben. Bis zu acht Geräte, freie Plätze füllt der Computer.
 
-- **Ohne eigenen Server:** Die Geräte finden sich über öffentliche [Nostr](https://nostr.com)-Relays ([Trystero](https://github.com/dmotz/trystero)), danach laufen alle Nachrichten verschlüsselt direkt zwischen den Geräten (WebRTC). Mitspieler im selben Raum können dadurch technisch gegenseitig ihre IP-Adresse sehen.
+- **Ohne eigenen Server:** Die Geräte finden sich über öffentliche [Nostr](https://nostr.com)-Relays ([Trystero](https://github.com/dmotz/trystero)), danach laufen alle Nachrichten verschlüsselt direkt zwischen den Geräten (WebRTC). Gäste verbinden sich nur mit dem Gastgeber; er und die Gäste können dadurch technisch gegenseitig ihre IP-Adresse sehen, Gäste untereinander nicht.
 - **Gastgeber entscheidet:** Nur sein Gerät rechnet (`js/game.js`), Gäste schicken Züge und bekommen den Zustand. Seine eigenen Züge werden um die Laufzeit der Gäste verzögert, damit er keinen Vorteil hat.
 - **Abbrüche:** Verliert ein Gast die Verbindung, vertritt ihn der Computer, bis er zurückkommt. Schließt der Gastgeber die Seite, ist der Raum weg.
 - **Grenze:** Es gibt keinen TURN-Server. In streng abgeschirmten Netzen (Firma, Schule, manche Mobilfunknetze) kann die direkte Verbindung scheitern.

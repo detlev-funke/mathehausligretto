@@ -1,10 +1,12 @@
 // Online-Raum: Geräte finden sich über öffentliche Nostr-Relays (Trystero), danach laufen alle Nachrichten
-// direkt zwischen den Geräten (WebRTC). Der Raumcode ist zugleich das Passwort für den Verbindungsaufbau.
+// direkt zwischen den Geräten (WebRTC). Gäste sind passiv: Sie verbinden sich nur mit dem Gastgeber.
+// Der Raumcode ist zugleich das Passwort für den Verbindungsaufbau.
 const Room = (() => {
-  const V = 1, MAX = 4, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const V = 2, MAX = 8, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const RELAYS = ['nos.lol', 'relay.damus.io', 'relay.primal.net', 'nostr.mom', 'relay.snort.social', 'relay.nostr.net', 'offchain.pub', 'relay.ditto.pub'].map(h => 'wss://' + h);
   const SILENT = 7000;
-  let S = null, lib, note = '', changed = () => {}, begin = () => {};
+  const RETRY = 12000;
+  let S = null, visits = 0, note = '', changed = () => {}, begin = () => {};
 
   const name = v => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12) : '') || 'Gast';
   const code = v => String(v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -17,26 +19,37 @@ const Room = (() => {
     leave(true); note = '';
     const s = S = { role, code: roomCode, me, state: 'suche', guests: [], bots: [], players: [], running: false, host: null, token: token(), ticks: 0, last: performance.now() };
     changed();
-    try {
-      lib ||= await import('./vendor/trystero-nostr.js');
-      if (S !== s) return;
-      s.room = lib.joinRoom({ appId: 'schuhstopp-spiel', password: 'schuhstopp-' + roomCode, identity: 'none', relayConfig: { urls: self.SCHUHSTOPP_RELAYS || RELAYS } }, 'raum-' + roomCode);
-    } catch {
+    if (!await enter(s)) {
       if (S === s) { S = null; note = 'Online-Spiel konnte nicht geladen werden. Besteht eine Internetverbindung?'; changed(); }
       return;
     }
-    const wire = s.room.makeAction('m');
-    s.send = (m, to) => { try { Promise.resolve(wire.send(m, { target: to })).catch(() => {}); } catch { /* Gegenstelle gerade weg */ } };
-    wire.onMessage((m, { peerId }) => { if (S === s && m && typeof m === 'object' && !Array.isArray(m)) (role === 'host' ? asHost : asGuest)(m, peerId); });
-    s.room.onPeerJoin(({ peerId }) => { if (S === s && role === 'guest') hello(peerId); });
-    s.room.onPeerLeave(({ peerId }) => {
-      if (S !== s) return;
-      if (role === 'host') { const g = s.guests.find(o => o.peer === peerId); if (g) lost(g); } else if (peerId === s.host) gone();
-    });
     s.beat = setInterval(beat, 1500);
     if (role === 'host') { s.state = 'offen'; lobby(); }
     else s.giveUp = setTimeout(() => { if (S === s && s.state === 'suche') { leave(true); note = `Raum ${roomCode} antwortet nicht. Stimmt der Code, und ist der Raum noch offen?`; changed(); } }, 25000);
     changed();
+  }
+
+  // Trystero vergibt seine Gerätekennung einmal je geladenem Modul, und mit derselben Kennung gelingt kein zweiter
+  // Beitritt. Darum lädt jeder Versuch das Modul unter neuer Adresse. Wiedererkannt wird ein Gast an seinem Token.
+  async function enter(s) {
+    const turn = s.turn = (s.turn || 0) + 1, old = s.room;
+    s.room = null; s.host = null; s.triedAt = performance.now();
+    try { old?.leave(); } catch { /* schon zu */ }
+    let room;
+    try {
+      const lib = await import(`./vendor/trystero-nostr.js?${Date.now().toString(36)}${++visits}`);
+      if (S !== s || s.turn !== turn) return true;
+      room = s.room = lib.joinRoom({ appId: 'schuhstopp-spiel', password: 'schuhstopp-' + s.code, identity: 'none', passive: s.role === 'guest', relayConfig: { urls: self.SCHUHSTOPP_RELAYS || RELAYS } }, 'raum-' + s.code);
+    } catch { return false; }
+    const wire = room.makeAction('m'), now = () => S === s && s.room === room;
+    s.send = (m, to) => { try { Promise.resolve(wire.send(m, { target: to })).catch(() => {}); } catch { /* Gegenstelle gerade weg */ } };
+    wire.onMessage((m, { peerId }) => { if (now() && m && typeof m === 'object' && !Array.isArray(m)) (s.role === 'host' ? asHost : asGuest)(m, peerId); });
+    room.onPeerJoin(({ peerId }) => { if (now() && s.role === 'guest') hello(peerId); });
+    room.onPeerLeave(({ peerId }) => {
+      if (!now()) return;
+      if (s.role === 'host') { const g = s.guests.find(o => o.peer === peerId); if (g) lost(g); } else if (peerId === s.host) gone();
+    });
+    return true;
   }
 
   // ---------- Gastgeber ----------
@@ -57,7 +70,7 @@ const Room = (() => {
         if (seats().length >= MAX) { if (!S.bots.length) return S.send({ t: 'no', why: 'full' }, peer); S.bots.pop(); }
         S.guests.push(g = { token: key, rtt: 0 });
       }
-      Object.assign(g, { peer, seen: performance.now() });
+      Object.assign(g, { peer, seen: performance.now(), quiet: false });
       if (!S.running) Object.assign(g, { name: name(m.name), kid: !!m.kid, w: Math.max(320, +m.w || 1000) });
       lobby();
       if (S.running) { S.send(S.start(g), peer); Game.catchUp(x => S.send(x, peer)); Game.setAway(g.seat, false); }
@@ -102,7 +115,6 @@ const Room = (() => {
     if (!S.host && ['lobby', 'start', 'no'].includes(m.t)) S.host = peer;
     if (peer !== S.host) return;
     S.last = performance.now();
-    if (S.quiet) { S.quiet = false; Game.offline(false); hello(peer); }
     if (m.t === 'ping') return S.send({ t: 'pong', at: m.at }, peer);
     if (m.t === 'no') { const why = WHY[m.why] || WHY.closed; if (Game.state) Game.quit(); leave(true); note = why; return changed(); }
     if (m.t === 'lobby') {
@@ -114,7 +126,6 @@ const Room = (() => {
     if (m.t === 'start') {
       const c = m.cfg || {}, players = roster(m.players || []), pickOf = (v, l) => l.includes(v) ? v : l[1], s = S;
       if (!(m.you > 0 && m.you < players.length) || !Game.MODES[c.mode]) return;
-      S.lostAt = 0;
       begin({ mode: c.mode, math: !!c.math, tricks: !!c.tricks, tempo: pickOf(c.tempo, [0, 1, 2]), rounds: pickOf(c.rounds, [1, 3, 5]) },
         { guest: true, players, me: m.you, send: x => s.send(x, s.host), leave }, changed);
       return awake();
@@ -122,9 +133,9 @@ const Room = (() => {
     Game.receive(m);
   }
   const roster = l => l.slice(0, MAX).map(p => ({ name: name(p?.name), kid: !!p?.kid, bot: !!p?.bot }));
-  function gone() { // Gastgeber weg: im Raum bleiben, Trystero sucht selbst weiter
-    S.host = null; S.quiet = false;
-    if (Game.state) { S.waiting = true; Game.offline(true); } else { S.state = 'suche'; changed(); }
+  function gone() { // Gastgeber weg: so lange neu beitreten, bis er antwortet oder man selbst geht
+    if (Game.state) Game.offline(true); else { S.state = 'suche'; changed(); }
+    enter(S);
   }
 
   // ---------- Herzschlag ----------
@@ -139,8 +150,8 @@ const Room = (() => {
       });
     } else if (S.host) {
       if (slept) S.last = now;
-      if (!S.quiet && now - S.last > SILENT) { S.quiet = true; Game.offline(true); }
-    }
+      if (now - S.last > SILENT) gone();
+    } else if (now - S.triedAt > RETRY) enter(S);
   }
 
   let lock;
@@ -152,7 +163,7 @@ const Room = (() => {
     S = null; clearInterval(s.beat); clearTimeout(s.giveUp);
     if (s.send) {
       if (s.role === 'host') s.guests.forEach(g => g.peer && s.send({ t: 'no', why: 'closed' }, g.peer)); else if (s.host) s.send({ t: 'bye' }, s.host);
-      setTimeout(() => { try { s.room.leave(); } catch { /* schon zu */ } }, 300);
+      setTimeout(() => { try { s.room?.leave(); } catch { /* schon zu */ } }, 300);
     }
     try { lock?.release(); } catch { /* egal */ }
     if (!silent) { note = ''; changed(); }

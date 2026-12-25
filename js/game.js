@@ -21,7 +21,7 @@ const Game = (() => {
   function start(cfg, exit, net) {
     onExit = exit;
     const players = net ? net.players.map((s, i) => ({ name: s.name, kid: s.kid, bot: s.bot, top: i !== net.me, mini: i !== net.me, color: i, total: 0 })) : cfg.seats.map((s, i) => ({ ...s, seat: i })).filter(s => s.kind !== 'frei')
-      .map(s => ({ name: s.name, kid: s.kid, bot: s.kind === 'computer', top: s.seat < 2, color: s.seat, total: 0 }));
+      .map(s => ({ name: s.name, kid: s.kid, bot: s.kind === 'computer', top: s.seat < cfg.seats.length / 2, color: s.seat, total: 0 }));
     const humans = players.filter(p => !p.bot);
     G = { net, guest: !!net?.guest, mode: cfg.mode, cfg, players, round: 1, rounds: cfg.mode === 'laden' ? 1 : cfg.rounds,
       flip: !net && humans.some(p => p.top), anyKid: players.some(p => p.kid), allKids: players.every(p => p.kid),
@@ -34,6 +34,9 @@ const Game = (() => {
       $(id).hidden = !list.length;
       $(id).classList.toggle('bots', !net && list.every(p => p.bot));
       $(id).classList.toggle('minis', !!net && top);
+      $(id).classList.toggle('crowd', !!net && top && list.length > 4);
+      // Schmale Plätze: Stapel und Tauschen übereinander, damit die Karten breit bleiben
+      $(id).classList.toggle('tight', !(net && top) && list.some(p => !p.bot) && innerWidth / list.length < 480);
     }
     players.forEach((p, i) => { p.el = document.querySelector(`.seat[data-p="${i}"]`); p.el.querySelector('b').textContent = p.name; });
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
@@ -46,7 +49,12 @@ const Game = (() => {
     emit('round', { n: G.round });
     $('figs').innerHTML = ''; $('fx').innerHTML = ''; $('over').hidden = true; drags.clear();
     for (const p of players) Object.assign(p, { cards: [], stack: p.kid ? 8 : 12, points: 0, played: 0, bonus: 0, lock: 0, swapAt: 0, dry: 0, next: 0, wrong: 0, best: undefined });
-    G.slots = mode === 'schnapp' ? 1 : !G.net && players.length > 2 && $('arena').clientWidth > 760 ? 4 : 3;
+    // Mehr Spieler, mehr Figuren; ab fünf in zwei Reihen (schmal) oder im Laden auf zwei Bändern.
+    const n = players.length;
+    G.slots = mode === 'schnapp' ? 1 : n > 4 ? 6 : !G.net && n > 2 && $('arena').clientWidth > 760 ? 4 : 3;
+    G.lanes = mode === 'laden' && G.net && n > 4 ? 2 : 1;
+    $('figs').className = G.slots > 4 && mode !== 'laden' ? 'many' : '';
+    $('arena').classList.toggle('lanes', G.lanes > 1);
     if (G.guest) { players.forEach(drawSeat); return; }
     if (mode !== 'schnapp') for (const p of players) p.cards = [0, 1, 2].map(() => deal(p));
     players.forEach(drawSeat);
@@ -154,6 +162,7 @@ const Game = (() => {
     if (p.mini) return drawInfo(p);
     const n = Math.max(1, p.cards.length);
     const hand = p.el.querySelector('.hand');
+    hand.className = `hand n${n}${pile ? ' piled' : ''}${swap ? '' : ' choose'}`;
     hand.style.gridTemplateColumns = `${pile ? 'minmax(0,.72fr) ' : ''}repeat(${n},minmax(0,1fr))${swap ? ' minmax(0,.72fr)' : ''}`;
     hand.innerHTML = pile + p.cards.map((c, i) => cardHtml(p, c, i)).join('') + swap;
     drawInfo(p);
@@ -170,7 +179,7 @@ const Game = (() => {
     const info = p.el.querySelector('.info');
     if (p.mini) {
       p.el.querySelector('b').textContent = p.name; p.el.classList.toggle('away', !!p.away);
-      info.textContent = p.away ? 'Verbindung weg' : G.mode === 'schnapp' ? `${p.points} von ${goal()}` : G.mode === 'laden' ? `${p.played} bedient` : `${p.stack} übrig`;
+      info.textContent = p.away ? 'getrennt' : G.mode === 'schnapp' ? `${p.points} von ${goal()}` : G.mode === 'laden' ? `${p.played} bedient` : `${p.stack} übrig`;
       return;
     }
     if (G.mode === 'laden') info.innerHTML = `<span class="hearts" aria-label="${G.hearts} Herzen">${[0, 1, 2].map(i => `<i class="${i < G.hearts ? '' : 'gone'}">${HEART}</i>`).join('')}</span><b>${G.score}</b><span class="lv">Stufe ${G.level}</span>`;
@@ -195,7 +204,7 @@ const Game = (() => {
 
   function mount(f) {
     const el = f.el = document.createElement('div'), solo = G.mode === 'schnapp';
-    el.className = 'fig enter' + (solo ? ' solo' : ''); el.style.order = f.slot;
+    el.className = 'fig enter' + (solo ? ' solo' : G.lanes > 1 ? ' lane' + f.slot % 2 : ''); el.style.order = f.slot;
     el.innerHTML = `${G.flip ? '<div class="plate turned"></div>' : ''}<div class="body${G.flip && (solo ? f.id : f.slot) % 2 ? ' turned' : ''}"></div><div class="plate"></div>`;
     if (solo) { $('figs').innerHTML = ''; G.figs = []; G.curtain = false; }
     G.figs = G.figs.filter(o => o.slot !== f.slot || G.mode === 'laden'); G.figs.push(f);
@@ -250,12 +259,14 @@ const Game = (() => {
   function place(f) { f.el.style.transform = `translateX(${(f.x * ($('arena').clientWidth + 150) - 150).toFixed(1)}px)`; }
   function belt(dt) {
     const w = $('arena').clientWidth, n = G.players.length;
-    const cross = (G.anyKid ? 17000 : 11500) / G.speed / (1 + 0.13 * (G.level - 1));
+    const cross = (G.anyKid ? 17000 : 11500) * (n > 4 ? Math.max(0.6, 4 / n) : 1) / G.speed / (1 + 0.13 * (G.level - 1));
     G.pace = 1 / cross;
-    const gap = Math.max(n > 2 ? 0.21 : n > 1 ? 0.26 : 0.34, 130 / Math.min(w, G.net?.minW || w));
-    const newest = G.figs[G.figs.length - 1];
-    if (!newest || newest.x > gap || (!G.figs.some(f => f.open) && newest.x > 0.1)) {
-      const f = addFig(G.id % 100); if (f) f.x = 0;
+    const gap = Math.max(n > 4 && G.lanes === 1 ? 0.15 : n > 2 ? 0.21 : n > 1 ? 0.26 : 0.34, 130 / Math.min(w, G.net?.minW || w));
+    for (let lane = 0; lane < G.lanes; lane++) {
+      const newest = G.figs.filter(f => G.lanes === 1 || f.slot % 2 === lane).pop();
+      if (!newest ? !lane || G.t - G.startAt > cross * gap / 2 : newest.x > gap || (!G.figs.some(f => f.open) && newest.x > 0.1)) {
+        G.ticket = (G.ticket || 0) + 1; addFig((G.ticket * 2 + lane) % 100);
+      }
     }
     for (const f of [...G.figs]) {
       f.x += dt / cross * (f.open ? 1 : 1.6);
@@ -474,7 +485,7 @@ const Game = (() => {
       const top = Math.max(...ps.map(p => p.total)), wins = ps.filter(p => p.total === top);
       const names = wins.map(p => esc(p.name)).join(' und ');
       title = final ? (wins.length > 1 ? `Gleichstand: ${names}` : `${names} gewinnt!`) : `${esc(winner.name)} war am schnellsten`;
-      body = '<ol class="ranks">' + [...ps].sort((a, b) => b.total - a.total).map(p => {
+      body = `<ol class="ranks${ps.length > 4 ? ' lots' : ''}">` + [...ps].sort((a, b) => b.total - a.total).map(p => {
         const why = mode === 'schnapp' ? (p.best ? `schnellster Griff ${p.best.toFixed(2).replace('.', ',')} s` : 'kein Treffer')
           : `${p.played} gelegt${p.bonus ? `, ${p.bonus} extra` : ''}${p.left ? `, ${p.left} übrig` : ''}`;
         return `<li class="p${p.color}"><div><b>${esc(p.name)}</b><span>${why}</span></div><i style="width:${Math.max(2, 100 * Math.max(0, p.total) / Math.max(1, top))}%"></i><strong>${p.total}</strong></li>`;
@@ -484,7 +495,7 @@ const Game = (() => {
     const cast = [0, 2, 1].map(a => Art.fig(a, { mood: 'froh', wear: { schuhe: Rules.item('schuhe', a), muetze: Rules.item('muetze', a) } })).join('');
     const home = G.net ? 'Zurück zum Raum' : 'Zum Menü';
     if (G.guest) body += `<p>${esc(G.players[0].name)} startet die nächste Runde.</p>`;
-    dialog(`<div class="cheer">${cast}</div><h2>${title}</h2>${body}`, G.guest ? [['Spiel verlassen', leave]] : final
+    dialog(`<div class="cheer${ps.length > 4 ? ' small' : ''}">${cast}</div><h2>${title}</h2>${body}`, G.guest ? [['Spiel verlassen', leave]] : final
       ? [['Nochmal', () => { ps.forEach(p => { p.total = 0; }); G.round = 1; round(); }], [home, quit]]
       : [[`Weiter zu Runde ${G.round + 1}`, () => { G.round++; round(); }], [home, quit]]);
     if (final && (mode !== 'laden' || G.score)) confetti();
@@ -583,7 +594,7 @@ const Game = (() => {
 
   function applyState(s) {
     Object.assign(G, { live: !!s.live, score: nr(s.sc), level: int0(s.lv, 999), hearts: int0(s.h, 3), served: int0(s.sv, 9999), pace: Math.min(nr(s.pace), 0.001) });
-    list(s.p, 4).forEach((q, n) => {
+    list(s.p, 8).forEach((q, n) => {
       const p = G.players[n]; if (!p || !q) return;
       const old = p.cards, cards = list(q.c, 6).map(cleanItem);
       Object.assign(p, { cards, stack: int0(q.st, 99), points: nr(q.pt), played: int0(q.pl, 9999), bonus: int0(q.bo, 999), total: nr(q.to), wrong: int0(q.wr, 9999), best: Number.isFinite(q.be) ? q.be : undefined, left: int0(q.le, 99), lock: q.lk ? 1 : 0, away: !!q.aw });
@@ -594,7 +605,7 @@ const Game = (() => {
       const pile = p.el.querySelector('.pile b'); if (pile) pile.textContent = p.stack;
       drawInfo(p);
     });
-    const figs = list(s.f, 12).filter(f => f && Number.isInteger(f.id) && f.req), ids = figs.map(f => f.id);
+    const figs = list(s.f, 24).filter(f => f && Number.isInteger(f.id) && f.req), ids = figs.map(f => f.id);
     if (s.cur && !G.curtain) curtain();
     for (const f of G.figs) if (!ids.includes(f.id)) f.el.remove();
     G.figs = G.figs.filter(f => ids.includes(f.id));

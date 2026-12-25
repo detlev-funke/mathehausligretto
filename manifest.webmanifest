@@ -1,7 +1,7 @@
 {
   "name": "Schuh-Stopp!",
   "short_name": "Schuh-Stopp!",
-  "description": "Schnelles Schuh-Kartenspiel für 1 bis 4 Spieler an einem Tablet",
+  "description": "Schnelles Schuh-Kartenspiel für 1 bis 6 Spieler an einem Tablet oder bis zu 8 online",
   "lang": "de",
   "start_url": "./",
   "display": "fullscreen",
