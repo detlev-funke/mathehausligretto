@@ -64,7 +64,7 @@
       box.innerHTML = `${warn}<div class="who"><label for="myname">Dein Name</label><input id="myname" maxlength="12" autocomplete="off" placeholder="Name"><div class="seg" role="radiogroup" aria-label="Deine Stufe">${radio('mykid', 'kind', cfg.me.kid, 'Kind')}${radio('mykid', 'gross', !cfg.me.kid, 'Erwachsen')}</div></div>
         <div class="doors"><div${typed ? ' class="hot"' : ''}><h3>Mitspielen</h3><p>${typed ? 'Du wurdest in diesen Raum eingeladen.' : 'Gib den Code von deinen Mitspielern ein.'}</p><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Raumcode" placeholder="Code"><button data-room="join" class="big">Beitreten</button></div>
         <div><h3>Einladen</h3><p>Öffne einen Raum für bis zu acht Geräte und schick den Link weiter.</p><button data-room="open" class="${typed ? 'plain' : 'big'}">Raum öffnen</button></div></div>
-        <p class="fine">Jeder spielt am eigenen Gerät. Eure Geräte verbinden sich direkt, gefunden wird der Raum über öffentliche Nostr-Relays.</p>`;
+        <p class="fine">Jeder spielt am eigenen Gerät, im selben WLAN oder weit weg. Verbunden seid ihr verschlüsselt über öffentliche Nostr-Relays.</p>`;
       $('myname').value = cfg.me.name; $('code').value = typed;
       return;
     }
@@ -74,7 +74,7 @@
     box.innerHTML = open ? `<div class="room"><div><p>Raumcode</p><strong class="code">${R.code}</strong>${host ? `<div class="acts2"><button data-room="share" class="plain">${navigator.share ? 'Link teilen' : 'Link kopieren'}</button></div>` : ''}</div>${host ? '<div id="qr" aria-label="QR-Code zum Beitreten"></div>' : ''}</div>
       <ul class="crew">${list}</ul>
       ${host ? `<div class="acts2">${free ? '<button data-room="botkid" class="plain">+ Computer (Kind)</button><button data-room="bot" class="plain">+ Computer (Erwachsen)</button>' : ''}<button data-room="leave" class="plain">Raum schließen</button></div>` : `<p>Alles bereit. ${R.running ? 'Das Spiel läuft.' : 'Das Spiel beginnt, sobald der Gastgeber startet.'}</p><div class="acts2"><button data-room="leave" class="plain">Raum verlassen</button></div>`}`
-      : `<p class="wait">${host ? 'Raum wird geöffnet…' : `Suche Raum ${R.code}…`}</p><div class="acts2"><button data-room="leave" class="plain">Abbrechen</button></div>`;
+      : `<p class="wait">${host ? 'Raum wird geöffnet…' : `Suche Raum ${R.code}…`}</p>${R.slow && !host ? '<p>Der Gastgeber muss Schuh-Stopp! geöffnet haben, und sein Bildschirm muss an sein.</p>' : ''}<div class="acts2"><button data-room="leave" class="plain">Abbrechen</button></div>`;
     box.querySelectorAll('.crew b').forEach((b, i) => { b.textContent = R.players[i].name; });
     if (host && open) qrCode(R.code).then(svg => { if ($('qr')) $('qr').innerHTML = svg; }).catch(() => $('qr')?.remove());
   }

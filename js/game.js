@@ -573,7 +573,7 @@ const Game = (() => {
   }
   function sync() {
     const s = snapshot(), key = JSON.stringify(s), now = performance.now();
-    if (key === G.sent && !(G.mode === 'laden' && G.live && !G.paused && now - G.sentAt > 400)) return;
+    if (key === G.sent && !(G.mode === 'laden' && G.live && !G.paused && now - G.sentAt > (G.net.relayed() ? 900 : 400))) return;
     G.sent = key; G.sentAt = now;
     G.net.send({ ...s, x: G.figs.map(f => +f.x.toFixed(4)) });
   }

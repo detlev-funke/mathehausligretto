@@ -23,11 +23,11 @@ hinschiebt oder antippt, ist ihn los.
 
 Unter „Online“ einen Raum öffnen und Link, QR-Code oder den fünfstelligen Raumcode weitergeben. Bis zu acht Geräte, freie Plätze füllt der Computer.
 
-- **Ohne eigenen Server:** Die Geräte finden sich über öffentliche [Nostr](https://nostr.com)-Relays ([Trystero](https://github.com/dmotz/trystero)), danach laufen alle Nachrichten verschlüsselt direkt zwischen den Geräten (WebRTC). Gäste verbinden sich nur mit dem Gastgeber; er und die Gäste können dadurch technisch gegenseitig ihre IP-Adresse sehen, Gäste untereinander nicht.
+- **Ohne eigenen Server:** Alles läuft über öffentliche [Nostr](https://nostr.com)-Relays, verschlüsselt mit einem Schlüssel aus dem Raumcode. Klappt zusätzlich eine direkte Verbindung zwischen Gast und Gastgeber (WebRTC), wird sie genutzt, weil sie schneller ist. Dafür können Gast und Gastgeber technisch gegenseitig ihre IP-Adresse sehen, Gäste untereinander nicht.
 - **Gastgeber entscheidet:** Nur sein Gerät rechnet (`js/game.js`), Gäste schicken Züge und bekommen den Zustand. Seine eigenen Züge werden um die Laufzeit der Gäste verzögert, damit er keinen Vorteil hat.
 - **Abbrüche:** Verliert ein Gast die Verbindung, vertritt ihn der Computer, bis er zurückkommt. Schließt der Gastgeber die Seite, ist der Raum weg.
-- **Grenze:** Es gibt keinen TURN-Server. In streng abgeschirmten Netzen (Firma, Schule, manche Mobilfunknetze) kann die direkte Verbindung scheitern.
-- Die Relay-Liste steht oben in `js/room.js`.
+- **Robust:** Jedes Paket geht über drei Relays. Doppelte werden verworfen, fehlende nachgefordert, tote oder bremsende Relays gewechselt. Die Relay-Liste steht oben in `js/link.js`.
+- **Grenze:** Der Gastgeber muss das Spiel im Vordergrund offen halten, denn Handys frieren Seiten im Hintergrund ein.
 
 ## Starten
 
@@ -56,8 +56,9 @@ iPad in Safari über *Teilen → Zum Home-Bildschirm*, Android in Chrome über d
 - `js/art.js`: alle Grafiken als SVG und die vier Stile
 - `js/game.js`: Spielablauf, Computergegner, Mehrfinger-Eingabe
 - `js/menu.js`, `js/sound.js`: Startbildschirm, Klänge und Sprachausgabe
+- `js/link.js`: Verbindung über Nostr-Relays, dazu WebRTC als Abkürzung
 - `js/room.js`: Online-Raum, Lobby-Logik, Wiederverbinden
-- `js/vendor/`: Trystero 0.27.0 (MIT, mit esbuild zu einer Datei gebündelt) und qrcode-generator 2.0.4 (MIT)
+- `js/vendor/`: @noble/secp256k1 3.3.0 (MIT, Signaturen für Nostr, mit esbuild gebündelt) und qrcode-generator 2.0.4 (MIT)
 - `sw.js`: Offline-Speicher; bei neuen Dateien die Liste dort ergänzen
 
 Schriften in `fonts/` stehen unter der SIL Open Font License.

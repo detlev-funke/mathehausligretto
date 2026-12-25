@@ -22,9 +22,9 @@
   --font:Jost,Futura,"Century Gothic",sans-serif;--w:700;
   --bg:#ece4d0;--panel:#f7f2e5;--ink:#161514;--soft:#5d584d;--field:#fff;--line:#161514;--bw:2px;
   --acc:#161514;--acc-ink:#f7f2e5;--acc-d:#161514;--pick:#f2b705;--pick-line:#161514;
-  --r:0px;--card:#fffdf6;--card-line:#161514;--card-shadow:none;
+  --r:0px;--card:#fffdf6;--card-line:transparent;--card-shadow:none;
   --floor:#ece4d0;--title:#161514;--title-shadow:none;
-  --p0:#6b4a9e;--p1:#c9591a;--p2:#1b7f86;--p3:#b83a72;--p4:#5d6b1e;--p5:#33589c;--p6:#8a4b26;--p7:#66605a;--seat:#f7f2e5}
+  --p0:#6b4a9e;--p1:#c9591a;--p2:#1b7f86;--p3:#b83a72;--p4:#5d6b1e;--p5:#33589c;--p6:#8a4b26;--p7:#66605a;--seat:#dfd4b8}
 :root[data-look=neon]{color-scheme:dark;
   --font:"Tilt Neon",ui-rounded,system-ui,sans-serif;--w:400;
   --bg:#04161a;--panel:#07202500;--ink:#e2fff9;--soft:#9cc9c6;--field:#0d2d33;--line:#23555c;--bw:1.5px;
@@ -180,6 +180,14 @@ small{font-size:14px;line-height:1.25;color:var(--soft);display:block}
 .bot header{font-size:14px}.bot .pips{display:none}.bot button{cursor:default}
 @media(max-width:700px){.lv{display:none}.hearts svg{width:15px}.swap span,.pile span{display:none}.seat{padding:3px 5px 6px}.hand{gap:5px}.pips s{width:6px;height:6px}.seat header{font-size:14px}}
 
+/* Bauhaus: Flächen statt Rahmen, damit nichts mit den schwarzen Figuren konkurriert */
+:root[data-look=bauhaus] .seat{border-width:6px 0 0;padding-inline:12px}
+:root[data-look=bauhaus] .mini{border-width:0 0 0 6px}
+:root[data-look=bauhaus] .pile{box-shadow:none}
+:root[data-look=bauhaus] .swap{border:0;background:#f7f2e5}
+:root[data-look=bauhaus] .card.empty{border-color:#8d8468}
+:root[data-look=bauhaus] #pause{background:#f7f2e5}
+
 #arena{flex:1;position:relative;min-height:0;background:var(--floor);overflow:hidden;container-type:size}
 #deco{position:absolute;inset:0;background:
   radial-gradient(ellipse 47% 44% at 50% 50%,#d8605a 0 78%,#fff1d2 78.5% 84%,#c44a50 84.5% 97%,#8b5a2b40 97.5% 100%,transparent 100.5%),
@@ -187,7 +195,6 @@ small{font-size:14px;line-height:1.25;color:var(--soft);display:block}
   repeating-linear-gradient(0deg,#e9b978 0 52px,#e2ae69 52px 104px)}
 :root[data-look=pixel] #deco{background:repeating-conic-gradient(#8593bb 0 25%,#a9b5d3 0 50%) 0 0/8px 8px}
 :root[data-look=bauhaus] #deco{background:
-  linear-gradient(#161514,#161514) 0 50%/100% 5px no-repeat,
   radial-gradient(circle at 78% 50%,#d9cdb1 0 27cqh,transparent 27.2cqh),
   radial-gradient(circle at 22% 50%,transparent 0 20cqh,#d9cdb1 20.2cqh 36cqh,transparent 36.2cqh),
   linear-gradient(115deg,transparent 42%,#e2d8bf 42.1% 58%,transparent 58.1%),#ece4d0}
@@ -197,7 +204,7 @@ small{font-size:14px;line-height:1.25;color:var(--soft);display:block}
   repeating-linear-gradient(0deg,#1c5a6266 0 1.5px,transparent 1.5px 64px),#04161a}
 .mode-laden #deco::after{content:"";position:absolute;inset:26% 0;background:repeating-linear-gradient(90deg,#0000 0 74px,#0002 74px 80px),#8d7a72;border-block:8px solid #5c3a45}
 :root[data-look=pixel] .mode-laden #deco::after{background:repeating-linear-gradient(90deg,#666 0 72px,#000 72px 76px);border-color:#000}
-:root[data-look=bauhaus] .mode-laden #deco::after{background:#1d4e9e;border-color:#161514}
+:root[data-look=bauhaus] .mode-laden #deco::after{background:#8fb0cf;border:0}
 :root[data-look=neon] .mode-laden #deco::after{background:repeating-linear-gradient(90deg,#0b2f36 0 74px,#1f6670 74px 76px);border-color:#4dd8e8;border-width:3px}
 
 #figs{position:absolute;inset:8px 54px;display:flex;justify-content:center;gap:8px}
@@ -238,7 +245,7 @@ small{font-size:14px;line-height:1.25;color:var(--soft);display:block}
 .hearts{display:flex;gap:3px}.hearts svg{width:20px;fill:#e4484f}.gone{opacity:.2}
 #pause{position:absolute;z-index:3;left:6px;top:50%;translate:0 -50%;width:46px;height:46px;border-radius:var(--r);border:var(--bw) solid var(--card-line);background:var(--card);padding:9px}
 #pause svg{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}
-#game:not(.flip):not(.mode-laden) #pause{top:6px;translate:0}
+#game:not(.flip) #pause{top:6px;translate:0}
 .sheet p b{color:var(--c)}
 
 #fx{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
