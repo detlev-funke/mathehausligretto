@@ -19,6 +19,16 @@ hinschiebt oder antippt, ist ihn los.
 - **Grafikstile**: Bilderbuch, Pixel 1993, Bauhaus, Neonnacht.
 - Freie Plätze kann der Computer übernehmen.
 
+## Online spielen
+
+Unter „Online“ einen Raum öffnen und Link, QR-Code oder den fünfstelligen Raumcode weitergeben. Bis zu vier Geräte, freie Plätze füllt der Computer.
+
+- **Ohne eigenen Server:** Die Geräte finden sich über öffentliche [Nostr](https://nostr.com)-Relays ([Trystero](https://github.com/dmotz/trystero)), danach laufen alle Nachrichten verschlüsselt direkt zwischen den Geräten (WebRTC). Mitspieler im selben Raum können dadurch technisch gegenseitig ihre IP-Adresse sehen.
+- **Gastgeber entscheidet:** Nur sein Gerät rechnet (`js/game.js`), Gäste schicken Züge und bekommen den Zustand. Seine eigenen Züge werden um die Laufzeit der Gäste verzögert, damit er keinen Vorteil hat.
+- **Abbrüche:** Verliert ein Gast die Verbindung, vertritt ihn der Computer, bis er zurückkommt. Schließt der Gastgeber die Seite, ist der Raum weg.
+- **Grenze:** Es gibt keinen TURN-Server. In streng abgeschirmten Netzen (Firma, Schule, manche Mobilfunknetze) kann die direkte Verbindung scheitern.
+- Die Relay-Liste steht oben in `js/room.js`.
+
 ## Starten
 
 Kein Build nötig, reines HTML, CSS und JavaScript.
@@ -46,6 +56,8 @@ iPad in Safari über *Teilen → Zum Home-Bildschirm*, Android in Chrome über d
 - `js/art.js`: alle Grafiken als SVG und die vier Stile
 - `js/game.js`: Spielablauf, Computergegner, Mehrfinger-Eingabe
 - `js/menu.js`, `js/sound.js`: Startbildschirm, Klänge und Sprachausgabe
+- `js/room.js`: Online-Raum, Lobby-Logik, Wiederverbinden
+- `js/vendor/`: Trystero 0.27.0 (MIT, mit esbuild zu einer Datei gebündelt) und qrcode-generator 2.0.4 (MIT)
 - `sw.js`: Offline-Speicher; bei neuen Dateien die Liste dort ergänzen
 
 Schriften in `fonts/` stehen unter der SIL Open Font License.

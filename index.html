@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Schuh-Stopp!</title>
-<meta name="claude:search" content="Schnelles Reaktionsspiel für 1 bis 4 Spieler an einem Tablet: Figuren rufen, welche Schuhe sie brauchen, und alle schieben gleichzeitig passende Schuhe in die Mitte. Vier Spielarten (Stapelrennen, Anziehparade, Schuhladen, Schnapp), einstellbar für Kinder oder Erwachsene, mit Computergegnern und vier Grafikstilen: Bilderbuch, Pixel, Bauhaus, Neon. Kartenspiel, Größen lernen, Familienspiel.">
+<meta name="claude:search" content="Schnelles Reaktionsspiel für 1 bis 4 Spieler an einem Tablet: Figuren rufen, welche Schuhe sie brauchen, und alle schieben gleichzeitig passende Schuhe in die Mitte. Vier Spielarten (Stapelrennen, Anziehparade, Schuhladen, Schnapp), einstellbar für Kinder oder Erwachsene, mit Computergegnern, Online-Räumen für mehrere Geräte und vier Grafikstilen: Bilderbuch, Pixel, Bauhaus, Neon. Kartenspiel, Größen lernen, Familienspiel.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4b9a5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,11 +21,13 @@
     <div id="cast"></div>
   </header>
   <section id="setup">
-    <h2>Was spielen wir?</h2>
-    <div id="modes" role="radiogroup" aria-label="Spielart"></div>
-    <h2>Wer spielt mit?</h2>
-    <div id="level" class="seg" role="radiogroup" aria-label="Schwierigkeit"></div>
-    <div id="table"></div>
+    <div id="place" class="seg" role="radiogroup" aria-label="Wo spielt ihr?"></div>
+    <div id="online" hidden></div>
+    <h2 class="host">Was spielen wir?</h2>
+    <div id="modes" class="host" role="radiogroup" aria-label="Spielart"></div>
+    <h2 class="local">Wer spielt mit?</h2>
+    <div id="level" class="seg local" role="radiogroup" aria-label="Schwierigkeit"></div>
+    <div id="table" class="local"></div>
     <h2>Wie soll es aussehen?</h2>
     <div id="looks" role="radiogroup" aria-label="Grafikstil"></div>
     <h2>Feinheiten</h2>
@@ -51,6 +53,7 @@
 <script src="js/art.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/game.js"></script>
+<script src="js/room.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>

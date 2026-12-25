@@ -1,6 +1,6 @@
 // Offline spielen: erst Netz (damit Updates ankommen), sonst Zwischenspeicher.
-const CACHE = 'schuhstopp-1';
-const FILES = ['./', 'css/style.css', 'js/rules.js', 'js/art.js', 'js/sound.js', 'js/game.js', 'js/menu.js', 'manifest.webmanifest',
+const CACHE = 'schuhstopp-2';
+const FILES = ['./', 'css/style.css', 'js/rules.js', 'js/art.js', 'js/sound.js', 'js/game.js', 'js/room.js', 'js/menu.js', 'js/vendor/trystero-nostr.js', 'js/vendor/qrcode.js', 'manifest.webmanifest',
   'fonts/baloo-2.woff2', 'fonts/pixelify-sans.woff2', 'fonts/jost.woff2', 'fonts/tilt-neon.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('schuhstopp-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
